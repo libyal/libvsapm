@@ -27,7 +27,6 @@
 
 #include "libvsapm_debug.h"
 #include "libvsapm_definitions.h"
-#include "libvsapm_volume.h"
 #include "libvsapm_io_handle.h"
 #include "libvsapm_libbfio.h"
 #include "libvsapm_libcerror.h"
@@ -35,6 +34,7 @@
 #include "libvsapm_partition.h"
 #include "libvsapm_partition_map_entry.h"
 #include "libvsapm_types.h"
+#include "libvsapm_volume.h"
 
 /* Creates a volume
  * Make sure the value volume is referencing, is set to NULL
@@ -149,6 +149,13 @@ int libvsapm_volume_initialize(
 on_error:
 	if( internal_volume != NULL )
 	{
+		if( internal_volume->partitions != NULL )
+		{
+			libcdata_array_free(
+			 &( internal_volume->partitions ),
+			 (int (*)(intptr_t **, libcerror_error_t **)) &libvsapm_partition_map_entry_free,
+			 NULL );
+		}
 		if( internal_volume->io_handle != NULL )
 		{
 			libvsapm_io_handle_free(
@@ -580,9 +587,8 @@ int libvsapm_volume_open_wide(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_IO,
 		 LIBCERROR_IO_ERROR_OPEN_FAILED,
-		 "%s: unable to open volume: %ls.",
-		 function,
-		 filename );
+		 "%s: unable to open volume.",
+		 function );
 
 		goto on_error;
 	}
@@ -796,7 +802,7 @@ on_error:
 	{
 		libbfio_handle_close(
 		 file_io_handle,
-		 error );
+		 NULL );
 	}
 	return( -1 );
 }
@@ -871,7 +877,8 @@ int libvsapm_volume_close(
 			}
 		}
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	if( internal_volume->file_io_handle_opened_in_library != 0 )
 	{
 		if( libbfio_handle_close(
@@ -1058,11 +1065,6 @@ int libvsapm_internal_volume_open_read(
 	}
 	while( partition_map_entry_offset < 3584 );
 
-	if( internal_volume->io_handle->bytes_per_sector == 0 )
-	{
-		internal_volume->io_handle->bytes_per_sector     = (size_t) partition_map_entry_offset;
-		internal_volume->bytes_per_sector_set_by_library = 1;
-	}
 	if( result == 0 )
 	{
 		libcerror_error_set(
@@ -1070,10 +1072,14 @@ int libvsapm_internal_volume_open_read(
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
 		 "%s: unsupported partition map signature.",
-		 function,
-		 partition_map_entry_index );
+		 function );
 
 		goto on_error;
+	}
+	if( internal_volume->io_handle->bytes_per_sector == 0 )
+	{
+		internal_volume->io_handle->bytes_per_sector     = (size_t) partition_map_entry_offset;
+		internal_volume->bytes_per_sector_set_by_library = 1;
 	}
 	do
 	{
@@ -1085,7 +1091,7 @@ int libvsapm_internal_volume_open_read(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-			 "%s: unable to create partition map entry: %d.",
+			 "%s: unable to create partition map entry: %" PRIu32 ".",
 			 function,
 			 partition_map_entry_index );
 
@@ -1101,7 +1107,7 @@ int libvsapm_internal_volume_open_read(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_IO,
 			 LIBCERROR_IO_ERROR_READ_FAILED,
-			 "%s: unable to read partition map entry: %d from file IO handle.",
+			 "%s: unable to read partition map entry: %" PRIu32 " from file IO handle.",
 			 function,
 			 partition_map_entry_index );
 
@@ -1117,7 +1123,7 @@ int libvsapm_internal_volume_open_read(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
-			 "%s: invalid partition map entry: %d number of entries value out of bounds.",
+			 "%s: invalid partition map entry: %" PRIu32 " number of entries value out of bounds.",
 			 function,
 			 partition_map_entry_index );
 
@@ -1135,7 +1141,7 @@ int libvsapm_internal_volume_open_read(
 				 error,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 				 LIBCERROR_RUNTIME_ERROR_FINALIZE_FAILED,
-				 "%s: unable to free partition map entry: %d.",
+				 "%s: unable to free partition map entry: %" PRIu32 ".",
 				 function,
 				 partition_map_entry_index );
 
@@ -1154,7 +1160,7 @@ int libvsapm_internal_volume_open_read(
 				 error,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 				 LIBCERROR_RUNTIME_ERROR_APPEND_FAILED,
-				 "%s: unable to append partition map entry: %d to array.",
+				 "%s: unable to append partition map entry: %" PRIu32 " to array.",
 				 function,
 				 partition_map_entry_index );
 

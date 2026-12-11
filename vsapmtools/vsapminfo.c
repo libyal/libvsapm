@@ -108,12 +108,12 @@ int main( int argc, char * const argv[] )
 	const char *description = \
 		"Use vsapminfo to determine information about an Apple Partition Map (APM) volume system.";
 
-	vsapmtools_option_t options[ ] = {
+	vsapmtools_option_t options[] = {
 		{ 'b', "bytes_per_sector", "specify the number of bytes per sector (default is 512). Use this to override the automatic bytes per sector detection" },
 		{ 'h', NULL, "shows this help" },
 		{ 'v', NULL, "verbose output to stderr" },
 		{ 'V', NULL, "print version" },
-		{ 0, "source", "the source image" },
+		{ 0, "source", "the source image" }
 	};
 	system_character_t options_string[ 32 ];
 
@@ -264,9 +264,9 @@ int main( int argc, char * const argv[] )
 	if( option_bytes_per_sector != NULL )
 	{
 		result = info_handle_set_bytes_per_sector(
-			  vsapminfo_info_handle,
-			  option_bytes_per_sector,
-			  &error );
+		          vsapminfo_info_handle,
+		          option_bytes_per_sector,
+		          &error );
 
 		if( result == -1 )
 		{

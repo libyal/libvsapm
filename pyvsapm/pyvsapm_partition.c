@@ -438,10 +438,10 @@ PyObject *pyvsapm_partition_get_name_string(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libvsapm_partition_get_name_string(
-		  pyvsapm_partition->partition,
-		  name,
-		  32,
-		  &error );
+	          pyvsapm_partition->partition,
+	          name,
+	          32,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -466,9 +466,9 @@ PyObject *pyvsapm_partition_get_name_string(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 (char *) name,
-			 (Py_ssize_t) name_length,
-			 NULL );
+	                 (char *) name,
+	                 (Py_ssize_t) name_length,
+	                 NULL );
 
 	return( string_object );
 }
@@ -502,10 +502,10 @@ PyObject *pyvsapm_partition_get_type_string(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libvsapm_partition_get_type_string(
-		  pyvsapm_partition->partition,
-		  type,
-		  32,
-		  &error );
+	          pyvsapm_partition->partition,
+	          type,
+	          32,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -530,9 +530,9 @@ PyObject *pyvsapm_partition_get_type_string(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 (char *) type,
-			 (Py_ssize_t) type_length,
-			 NULL );
+	                 (char *) type,
+	                 (Py_ssize_t) type_length,
+	                 NULL );
 
 	return( string_object );
 }
@@ -1127,7 +1127,7 @@ PyObject *pyvsapm_partition_seek_offset(
 
 	Py_END_ALLOW_THREADS
 
- 	if( offset == -1 )
+	if( offset == -1 )
 	{
 		pyvsapm_error_raise(
 		 error,

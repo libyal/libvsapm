@@ -89,13 +89,16 @@ int main(
 
 	VSAPM_TEST_RUN(
 	 "vsapmtools_output_initialize",
-	 vsapm_test_tools_output_initialize )
+	 vsapm_test_tools_output_initialize );
 
-	/* TODO add tests for vsapmtools_output_copyright_fprint */
+	/* TODO add tests for vsapmtools_output_copyright_fprint
+	 */
 
-	/* TODO add tests for vsapmtools_output_version_fprint */
+	/* TODO add tests for vsapmtools_output_version_fprint
+	 */
 
-	/* TODO add tests for vsapmtools_output_version_detailed_fprint */
+	/* TODO add tests for vsapmtools_output_version_detailed_fprint
+	 */
 
 	return( EXIT_SUCCESS );
 

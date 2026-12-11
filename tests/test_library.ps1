@@ -1,6 +1,6 @@
 # Tests library functions and types.
 
-$LibraryTests = "error io_handle notify partition_map_entry sector_data"
+$LibraryTests = "error io_handle notify partition partition_map_entry sector_data support volume"
 $LibraryTestsWithInput = "partition support volume"
 $OptionSets = "" -split " "
 

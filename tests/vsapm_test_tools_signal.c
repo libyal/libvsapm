@@ -75,7 +75,8 @@ on_error:
 
 #if defined( _MSC_VER )
 
-	/* TODO add tests for vsapmtools_signal_initialize_memory_debug */
+	/* TODO add tests for vsapmtools_signal_initialize_memory_debug
+	 */
 
 #endif /* defined( _MSC_VER ) */
 
@@ -187,11 +188,12 @@ int main(
 
 	VSAPM_TEST_RUN(
 	 "vsapmtools_signal_handler",
-	 vsapm_test_tools_signal_handler )
+	 vsapm_test_tools_signal_handler );
 
 #if defined( _MSC_VER )
 
-	/* TODO add tests for vsapmtools_signal_initialize_memory_debug */
+	/* TODO add tests for vsapmtools_signal_initialize_memory_debug
+	 */
 
 #endif /* defined( _MSC_VER ) */
 
@@ -199,11 +201,11 @@ int main(
 
 	VSAPM_TEST_RUN(
 	 "vsapmtools_signal_attach",
-	 vsapm_test_tools_signal_attach )
+	 vsapm_test_tools_signal_attach );
 
 	VSAPM_TEST_RUN(
 	 "vsapmtools_signal_detach",
-	 vsapm_test_tools_signal_detach )
+	 vsapm_test_tools_signal_detach );
 
 	return( EXIT_SUCCESS );
 

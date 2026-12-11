@@ -96,6 +96,48 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvsapm_get_access_flags_read_write function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_get_access_flags_read_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libvsapm_get_access_flags_read_write();
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 ( LIBVSAPM_ACCESS_FLAG_READ | LIBVSAPM_ACCESS_FLAG_WRITE ) );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+/* Tests the libvsapm_get_access_flags_write function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_get_access_flags_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libvsapm_get_access_flags_write();
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 LIBVSAPM_ACCESS_FLAG_WRITE );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
 /* Tests the libvsapm_get_codepage function
  * Returns 1 if successful or 0 if not
  */
@@ -207,8 +249,13 @@ int vsapm_test_check_volume_signature(
 {
 	char narrow_source[ 256 ];
 
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error        = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 3;
+	int test_number                 = 0;
+#endif
 
 	if( source != NULL )
 	{
@@ -278,35 +325,56 @@ int vsapm_test_check_volume_signature(
 	libcerror_error_free(
 	 &error );
 
+	result = libvsapm_check_volume_signature(
+	          "nonexistent_vsapm_test_file",
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	if( source != NULL )
 	{
 #if defined( HAVE_VSAPM_TEST_MEMORY )
 
-		/* Test libvsapm_check_volume_signature with malloc failing in libbfio_file_initialize
-		 */
-		vsapm_test_malloc_attempts_before_fail = 0;
-
-		result = libvsapm_check_volume_signature(
-		          narrow_source,
-		          &error );
-
-		if( vsapm_test_malloc_attempts_before_fail != -1 )
+		for( test_number = 0;
+		     test_number < number_of_malloc_fail_tests;
+		     test_number++ )
 		{
-			vsapm_test_malloc_attempts_before_fail = -1;
-		}
-		else
-		{
-			VSAPM_TEST_ASSERT_EQUAL_INT(
-			 "result",
-			 result,
-			 -1 );
+			/* Test libvsapm_check_volume_signature with malloc failing
+			 */
+			vsapm_test_malloc_attempts_before_fail = test_number;
 
-			VSAPM_TEST_ASSERT_IS_NOT_NULL(
-			 "error",
-			 error );
+			result = libvsapm_check_volume_signature(
+			          narrow_source,
+			          &error );
 
-			libcerror_error_free(
-			 &error );
+			if( vsapm_test_malloc_attempts_before_fail != -1 )
+			{
+				vsapm_test_malloc_attempts_before_fail = -1;
+			}
+			else
+			{
+				VSAPM_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				VSAPM_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
 		}
 #endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
 	}
@@ -331,8 +399,13 @@ int vsapm_test_check_volume_signature_wide(
 {
 	wchar_t wide_source[ 256 ];
 
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error        = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 3;
+	int test_number                 = 0;
+#endif
 
 	if( source != NULL )
 	{
@@ -402,35 +475,56 @@ int vsapm_test_check_volume_signature_wide(
 	libcerror_error_free(
 	 &error );
 
+	result = libvsapm_check_volume_signature_wide(
+	          L"nonexistent_vsapm_test_file",
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	if( source != NULL )
 	{
 #if defined( HAVE_VSAPM_TEST_MEMORY )
 
-		/* Test libvsapm_check_volume_signature_wide with malloc failing in libbfio_file_initialize
-		 */
-		vsapm_test_malloc_attempts_before_fail = 0;
-
-		result = libvsapm_check_volume_signature_wide(
-		          wide_source,
-		          &error );
-
-		if( vsapm_test_malloc_attempts_before_fail != -1 )
+		for( test_number = 0;
+		     test_number < number_of_malloc_fail_tests;
+		     test_number++ )
 		{
-			vsapm_test_malloc_attempts_before_fail = -1;
-		}
-		else
-		{
-			VSAPM_TEST_ASSERT_EQUAL_INT(
-			 "result",
-			 result,
-			 -1 );
+			/* Test libvsapm_check_volume_signature_wide with malloc failing
+			 */
+			vsapm_test_malloc_attempts_before_fail = test_number;
 
-			VSAPM_TEST_ASSERT_IS_NOT_NULL(
-			 "error",
-			 error );
+			result = libvsapm_check_volume_signature_wide(
+			          wide_source,
+			          &error );
 
-			libcerror_error_free(
-			 &error );
+			if( vsapm_test_malloc_attempts_before_fail != -1 )
+			{
+				vsapm_test_malloc_attempts_before_fail = -1;
+			}
+			else
+			{
+				VSAPM_TEST_ASSERT_EQUAL_INT(
+				 "result",
+				 result,
+				 -1 );
+
+				VSAPM_TEST_ASSERT_IS_NOT_NULL(
+				 "error",
+				 error );
+
+				libcerror_error_free(
+				 &error );
+			}
 		}
 #endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
 	}
@@ -454,6 +548,7 @@ int vsapm_test_check_volume_signature_file_io_handle(
      const system_character_t *source )
 {
 	uint8_t empty_block[ 8192 ];
+	uint8_t volume_data[ 8192 ];
 
 	libbfio_handle_t *file_io_handle = NULL;
 	libcerror_error_t *error         = NULL;
@@ -696,6 +791,170 @@ int vsapm_test_check_volume_signature_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test check volume signature with 2048-byte sectors on closed handle
+	 */
+	result = vsapm_test_initialize_apm_volume_data(
+	          volume_data,
+	          8192,
+	          2048,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          volume_data,
+	          8192,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test check volume signature with data too small on closed handle
+	 */
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          empty_block,
+	          1,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test check volume signature with unopened file IO handle without name
+	 */
+	result = libbfio_file_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	return( 1 );
 
 on_error:
@@ -725,8 +984,11 @@ int main(
      char * const argv[] )
 #endif
 {
-	system_character_t *source = NULL;
-	system_integer_t option    = 0;
+	libcerror_error_t *error     = NULL;
+	system_character_t *source   = NULL;
+	system_integer_t option      = 0;
+	int created_temporary_source = 0;
+	int result                   = 0;
 
 	while( ( option = vsapm_test_getopt(
 	                   argc,
@@ -749,6 +1011,26 @@ int main(
 	{
 		source = argv[ optind ];
 	}
+	else
+	{
+		result = vsapm_test_write_apm_volume_file(
+		          "vsapm_test_support.raw",
+		          4096,
+		          512,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		source                   = _SYSTEM_STRING( "vsapm_test_support.raw" );
+		created_temporary_source = 1;
+	}
 	VSAPM_TEST_RUN(
 	 "libvsapm_get_version",
 	 vsapm_test_get_version );
@@ -756,6 +1038,14 @@ int main(
 	VSAPM_TEST_RUN(
 	 "libvsapm_get_access_flags_read",
 	 vsapm_test_get_access_flags_read );
+
+	VSAPM_TEST_RUN(
+	 "libvsapm_get_access_flags_read_write",
+	 vsapm_test_get_access_flags_read_write );
+
+	VSAPM_TEST_RUN(
+	 "libvsapm_get_access_flags_write",
+	 vsapm_test_get_access_flags_write );
 
 	VSAPM_TEST_RUN(
 	 "libvsapm_get_codepage",
@@ -788,9 +1078,24 @@ int main(
 
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 
+	if( created_temporary_source != 0 )
+	{
+		remove(
+		 "vsapm_test_support.raw" );
+	}
 	return( EXIT_SUCCESS );
 
 on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( created_temporary_source != 0 )
+	{
+		remove(
+		 "vsapm_test_support.raw" );
+	}
 	return( EXIT_FAILURE );
 }
 

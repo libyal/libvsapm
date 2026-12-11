@@ -84,7 +84,7 @@ vsapm_test_partition_SOURCES = \
 	vsapm_test_functions.c vsapm_test_functions.h \
 	vsapm_test_getopt.c vsapm_test_getopt.h \
 	vsapm_test_libbfio.h \
-	vsapm_test_libvsapm.h \
+	vsapm_test_libcerror.h \
 	vsapm_test_libvsapm.h \
 	vsapm_test_macros.h \
 	vsapm_test_memory.c vsapm_test_memory.h \
@@ -325,7 +325,9 @@ CLEANFILES = \
 	*.exe \
 	*.tmp \
 	notify_stream.log \
-	test_inputs_*.at
+	test_inputs_*.at \
+	vsapm_test_support.raw \
+	vsapm_test_volume.raw
 
 DISTCLEANFILES = \
 	*.log \

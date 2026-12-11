@@ -219,7 +219,7 @@ int vsapm_test_partition_initialize(
 	int result                                          = 0;
 
 #if defined( HAVE_VSAPM_TEST_MEMORY )
-	int number_of_malloc_fail_tests                     = 2;
+	int number_of_malloc_fail_tests                     = 15;
 	int number_of_memset_fail_tests                     = 1;
 	int test_number                                     = 0;
 #endif
@@ -347,6 +347,25 @@ int vsapm_test_partition_initialize(
 
 	result = libvsapm_partition_initialize(
 	          &partition,
+	          NULL,
+	          NULL,
+	          partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_initialize(
+	          &partition,
 	          io_handle,
 	          NULL,
 	          NULL,
@@ -364,7 +383,31 @@ int vsapm_test_partition_initialize(
 	libcerror_error_free(
 	 &error );
 
-/* TODO test libvsapm_partition_map_entry_get_size failing */
+	io_handle->bytes_per_sector = 0;
+
+	result = libvsapm_partition_initialize(
+	          &partition,
+	          io_handle,
+	          NULL,
+	          partition_map_entry,
+	          &error );
+
+	io_handle->bytes_per_sector = 512;
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* TODO test libvsapm_partition_map_entry_get_size failing
+	 */
 
 #if defined( HAVE_VSAPM_TEST_MEMORY )
 
@@ -744,6 +787,161 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
 
+/* Tests the libvsapm_partition_get_name_string function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_partition_get_name_string(
+     libvsapm_partition_t *partition )
+{
+	char ascii_string[ 32 ];
+
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libvsapm_partition_get_name_string(
+	          partition,
+	          ascii_string,
+	          32,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsapm_partition_get_name_string(
+	          NULL,
+	          ascii_string,
+	          32,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_get_name_string(
+	          partition,
+	          NULL,
+	          32,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_get_name_string(
+	          partition,
+	          ascii_string,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSAPM_TEST_RWLOCK_HOOK )
+
+	/* Test libvsapm_partition_get_name_string with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsapm_partition_get_name_string(
+	          partition,
+	          ascii_string,
+	          32,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libvsapm_partition_get_name_string with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	vsapm_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsapm_partition_get_name_string(
+	          partition,
+	          ascii_string,
+	          32,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
 /* Tests the libvsapm_partition_get_type_string function
  * Returns 1 if successful or 0 if not
  */
@@ -866,6 +1064,266 @@ int vsapm_test_partition_get_type_string(
 	          partition,
 	          ascii_string,
 	          32,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsapm_partition_get_volume_offset function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_partition_get_volume_offset(
+     libvsapm_partition_t *partition )
+{
+	libcerror_error_t *error = NULL;
+	off64_t volume_offset    = 0;
+	int result               = 0;
+	/* Test regular cases
+	 */
+	result = libvsapm_partition_get_volume_offset(
+	          partition,
+	          &volume_offset,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsapm_partition_get_volume_offset(
+	          NULL,
+	          &volume_offset,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_get_volume_offset(
+	          partition,
+	          NULL,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSAPM_TEST_RWLOCK_HOOK )
+
+	/* Test libvsapm_partition_get_volume_offset with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsapm_partition_get_volume_offset(
+	          partition,
+	          &volume_offset,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libvsapm_partition_get_volume_offset with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	vsapm_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsapm_partition_get_volume_offset(
+	          partition,
+	          &volume_offset,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_RWLOCK_HOOK ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsapm_partition_get_status_flags function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_partition_get_status_flags(
+     libvsapm_partition_t *partition )
+{
+	libcerror_error_t *error = NULL;
+	uint32_t status_flags    = 0;
+	int result               = 0;
+	/* Test regular cases
+	 */
+	result = libvsapm_partition_get_status_flags(
+	          partition,
+	          &status_flags,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsapm_partition_get_status_flags(
+	          NULL,
+	          &status_flags,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_get_status_flags(
+	          partition,
+	          NULL,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSAPM_TEST_RWLOCK_HOOK )
+
+	/* Test libvsapm_partition_get_status_flags with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsapm_partition_get_status_flags(
+	          partition,
+	          &status_flags,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libvsapm_partition_get_status_flags with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	vsapm_test_pthread_rwlock_unlock_attempts_before_fail = 0;
+
+	result = libvsapm_partition_get_status_flags(
+	          partition,
+	          &status_flags,
 	          &error );
 
 	if( vsapm_test_pthread_rwlock_unlock_attempts_before_fail != -1 )
@@ -1162,6 +1620,28 @@ int vsapm_test_internal_partition_read_buffer_from_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test reading at or beyond end of partition
+	 */
+	( (libvsapm_internal_partition_t *) partition )->current_offset = (off64_t) partition_size;
+
+	read_count = libvsapm_internal_partition_read_buffer_from_file_io_handle(
+	              (libvsapm_internal_partition_t *) partition,
+	              ( (libvsapm_internal_partition_t *) partition )->file_io_handle,
+	              buffer,
+	              VSAPM_TEST_PARTITION_READ_BUFFER_SIZE,
+	              &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	( (libvsapm_internal_partition_t *) partition )->current_offset = 0;
+
 	/* Test error cases
 	 */
 	read_count = libvsapm_internal_partition_read_buffer_from_file_io_handle(
@@ -1170,6 +1650,29 @@ int vsapm_test_internal_partition_read_buffer_from_file_io_handle(
 	              buffer,
 	              VSAPM_TEST_PARTITION_READ_BUFFER_SIZE,
 	              &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	( (libvsapm_internal_partition_t *) partition )->current_offset = -1;
+
+	read_count = libvsapm_internal_partition_read_buffer_from_file_io_handle(
+	              (libvsapm_internal_partition_t *) partition,
+	              ( (libvsapm_internal_partition_t *) partition )->file_io_handle,
+	              buffer,
+	              VSAPM_TEST_PARTITION_READ_BUFFER_SIZE,
+	              &error );
+
+	( (libvsapm_internal_partition_t *) partition )->current_offset = 0;
 
 	VSAPM_TEST_ASSERT_EQUAL_SSIZE(
 	 "read_count",
@@ -1220,6 +1723,39 @@ int vsapm_test_internal_partition_read_buffer_from_file_io_handle(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+
+	/* Test libvsapm_internal_partition_read_buffer_from_file_io_handle with memcpy failing
+	 */
+	vsapm_test_memcpy_attempts_before_fail = 0;
+
+	read_count = libvsapm_internal_partition_read_buffer_from_file_io_handle(
+	              (libvsapm_internal_partition_t *) partition,
+	              ( (libvsapm_internal_partition_t *) partition )->file_io_handle,
+	              buffer,
+	              512,
+	              &error );
+
+	if( vsapm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vsapm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_SSIZE(
+		 "read_count",
+		 read_count,
+		 (ssize_t) -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
 
 	return( 1 );
 
@@ -2365,6 +2901,9 @@ int vsapm_test_partition_seek_offset(
 	 "error",
 	 error );
 
+	libcerror_error_free(
+	 &error );
+
 	offset = libvsapm_partition_seek_offset(
 	          partition,
 	          (off64_t) ( -1 * ( size + 1 ) ),
@@ -2728,6 +3267,8 @@ int main(
      char * const argv[] )
 #endif
 {
+	uint8_t volume_data[ 8192 ];
+
 	libbfio_handle_t *file_io_handle = NULL;
 	libcerror_error_t *error         = NULL;
 	libvsapm_partition_t *partition  = NULL;
@@ -2791,13 +3332,13 @@ int main(
 		 result,
 		 1 );
 
-	        VSAPM_TEST_ASSERT_IS_NOT_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "file_io_handle",
+		 file_io_handle );
 
-	        VSAPM_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		string_length = system_string_length(
 		                 source );
@@ -2820,9 +3361,9 @@ int main(
 		 result,
 		 1 );
 
-	        VSAPM_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		result = libvsapm_check_volume_signature_file_io_handle(
 		          file_io_handle,
@@ -2832,6 +3373,55 @@ int main(
 		 "result",
 		 result,
 		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	else
+	{
+		result = vsapm_test_initialize_apm_volume_data(
+		          volume_data,
+		          8192,
+		          512,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = vsapm_test_open_file_io_handle(
+		          &file_io_handle,
+		          volume_data,
+		          8192,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "file_io_handle",
+		 file_io_handle );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libvsapm_check_volume_signature_file_io_handle(
+		          file_io_handle,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
 
 		VSAPM_TEST_ASSERT_IS_NULL(
 		 "error",
@@ -2897,8 +3487,23 @@ int main(
 			 error );
 
 			VSAPM_TEST_RUN_WITH_ARGS(
+			 "libvsapm_partition_get_name_string",
+			 vsapm_test_partition_get_name_string,
+			 partition );
+
+			VSAPM_TEST_RUN_WITH_ARGS(
 			 "libvsapm_partition_get_type_string",
 			 vsapm_test_partition_get_type_string,
+			 partition );
+
+			VSAPM_TEST_RUN_WITH_ARGS(
+			 "libvsapm_partition_get_volume_offset",
+			 vsapm_test_partition_get_volume_offset,
+			 partition );
+
+			VSAPM_TEST_RUN_WITH_ARGS(
+			 "libvsapm_partition_get_status_flags",
+			 vsapm_test_partition_get_status_flags,
 			 partition );
 
 #if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
@@ -2953,12 +3558,12 @@ int main(
 			 1 );
 
 			VSAPM_TEST_ASSERT_IS_NULL(
-		         "partition",
-		         partition );
+			 "partition",
+			 partition );
 
-		        VSAPM_TEST_ASSERT_IS_NULL(
-		         "error",
-		         error );
+			VSAPM_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
 		}
 		/* Clean up
 		 */
@@ -2979,22 +3584,35 @@ int main(
 		 "error",
 		 error );
 
-		result = libbfio_handle_free(
-		          &file_io_handle,
-		          &error );
+		if( source == NULL )
+		{
+			result = vsapm_test_close_file_io_handle(
+			          &file_io_handle,
+			          &error );
 
-		VSAPM_TEST_ASSERT_EQUAL_INT(
-		 "result",
-		 result,
-		 1 );
+			VSAPM_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 0 );
+		}
+		else
+		{
+			result = libbfio_handle_free(
+			          &file_io_handle,
+			          &error );
+
+			VSAPM_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+		}
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "file_io_handle",
+		 file_io_handle );
 
 		VSAPM_TEST_ASSERT_IS_NULL(
-	         "file_io_handle",
-	         file_io_handle );
-
-	        VSAPM_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		 "error",
+		 error );
 	}
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 

@@ -58,6 +58,18 @@ int vsapm_test_close_file_io_handle(
      libbfio_handle_t **file_io_handle,
      libcerror_error_t **error );
 
+int vsapm_test_initialize_apm_volume_data(
+     uint8_t *data,
+     size_t data_size,
+     uint32_t bytes_per_sector,
+     libcerror_error_t **error );
+
+int vsapm_test_write_apm_volume_file(
+     const char *filename,
+     size_t data_size,
+     uint32_t bytes_per_sector,
+     libcerror_error_t **error );
+
 #if defined( __cplusplus )
 }
 #endif

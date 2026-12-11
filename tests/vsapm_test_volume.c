@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -37,6 +38,7 @@
 #include "vsapm_test_libvsapm.h"
 #include "vsapm_test_macros.h"
 #include "vsapm_test_memory.h"
+#include "vsapm_test_rwlock.h"
 #include "vsapm_test_unused.h"
 
 #if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
@@ -203,7 +205,7 @@ int vsapm_test_volume_initialize(
 	int result                      = 0;
 
 #if defined( HAVE_VSAPM_TEST_MEMORY )
-	int number_of_malloc_fail_tests = 3;
+	int number_of_malloc_fail_tests = 6;
 	int number_of_memset_fail_tests = 1;
 	int test_number                 = 0;
 #endif
@@ -393,8 +395,9 @@ on_error:
 int vsapm_test_volume_free(
      void )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error  = NULL;
+	libvsapm_volume_t *volume = NULL;
+	int result                = 0;
 
 	/* Test error cases
 	 */
@@ -414,6 +417,57 @@ int vsapm_test_volume_free(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_VSAPM_TEST_RWLOCK_HOOK )
+
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libvsapm_volume_free with pthread_rwlock_destroy failing
+	 */
+	vsapm_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_destroy_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -421,6 +475,12 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( volume != NULL )
+	{
+		libvsapm_volume_free(
+		 &volume,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -433,9 +493,14 @@ int vsapm_test_volume_open(
 {
 	char narrow_source[ 256 ];
 
-	libcerror_error_t *error  = NULL;
-	libvsapm_volume_t *volume = NULL;
-	int result                = 0;
+	libcerror_error_t *error        = NULL;
+	libvsapm_volume_t *volume       = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 3;
+	int test_number                 = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -529,6 +594,24 @@ int vsapm_test_volume_open(
 	result = libvsapm_volume_open(
 	          volume,
 	          narrow_source,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_open(
+	          volume,
+	          narrow_source,
 	          -1,
 	          &error );
 
@@ -583,6 +666,76 @@ int vsapm_test_volume_open(
 	 "error",
 	 error );
 
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libvsapm_volume_initialize(
+		          &volume,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "volume",
+		 volume );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test libvsapm_volume_open with malloc failing
+		 */
+		vsapm_test_malloc_attempts_before_fail = test_number;
+
+		result = libvsapm_volume_open(
+		          volume,
+		          narrow_source,
+		          LIBVSAPM_OPEN_READ,
+		          &error );
+
+		if( vsapm_test_malloc_attempts_before_fail != -1 )
+		{
+			vsapm_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSAPM_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VSAPM_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libvsapm_volume_free(
+		          &volume,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
+
 	return( 1 );
 
 on_error:
@@ -610,9 +763,14 @@ int vsapm_test_volume_open_wide(
 {
 	wchar_t wide_source[ 256 ];
 
-	libcerror_error_t *error  = NULL;
-	libvsapm_volume_t *volume = NULL;
-	int result                = 0;
+	libcerror_error_t *error        = NULL;
+	libvsapm_volume_t *volume       = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 3;
+	int test_number                 = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -706,6 +864,24 @@ int vsapm_test_volume_open_wide(
 	result = libvsapm_volume_open_wide(
 	          volume,
 	          wide_source,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_open_wide(
+	          volume,
+	          wide_source,
 	          -1,
 	          &error );
 
@@ -760,6 +936,76 @@ int vsapm_test_volume_open_wide(
 	 "error",
 	 error );
 
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libvsapm_volume_initialize(
+		          &volume,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "volume",
+		 volume );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test libvsapm_volume_open_wide with malloc failing
+		 */
+		vsapm_test_malloc_attempts_before_fail = test_number;
+
+		result = libvsapm_volume_open_wide(
+		          volume,
+		          wide_source,
+		          LIBVSAPM_OPEN_READ,
+		          &error );
+
+		if( vsapm_test_malloc_attempts_before_fail != -1 )
+		{
+			vsapm_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSAPM_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VSAPM_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libvsapm_volume_free(
+		          &volume,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
+
 	return( 1 );
 
 on_error:
@@ -785,11 +1031,15 @@ on_error:
 int vsapm_test_volume_open_file_io_handle(
      const system_character_t *source )
 {
-	libbfio_handle_t *file_io_handle = NULL;
-	libcerror_error_t *error         = NULL;
-	libvsapm_volume_t *volume        = NULL;
-	size_t string_length             = 0;
-	int result                       = 0;
+	uint8_t invalid_data[ 4096 ];
+
+	libbfio_handle_t *file_io_handle         = NULL;
+	libbfio_handle_t *invalid_file_io_handle = NULL;
+	libcerror_error_t *error                 = NULL;
+	libvsapm_volume_t *volume                = NULL;
+	void *memset_result                      = NULL;
+	size_t string_length                     = 0;
+	int result                               = 0;
 
 	/* Initialize test
 	 */
@@ -802,13 +1052,13 @@ int vsapm_test_volume_open_file_io_handle(
 	 result,
 	 1 );
 
-        VSAPM_TEST_ASSERT_IS_NOT_NULL(
-         "file_io_handle",
-         file_io_handle );
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
 
-        VSAPM_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	string_length = system_string_length(
 	                 source );
@@ -831,9 +1081,9 @@ int vsapm_test_volume_open_file_io_handle(
 	 result,
 	 1 );
 
-        VSAPM_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	result = libvsapm_volume_initialize(
 	          &volume,
@@ -852,24 +1102,7 @@ int vsapm_test_volume_open_file_io_handle(
 	 "error",
 	 error );
 
-	/* Test open
-	 */
-	result = libvsapm_volume_open_file_io_handle(
-	          volume,
-	          file_io_handle,
-	          LIBVSAPM_OPEN_READ,
-	          &error );
-
-	VSAPM_TEST_ASSERT_EQUAL_INT(
-	 "result",
-	 result,
-	 1 );
-
-	VSAPM_TEST_ASSERT_IS_NULL(
-	 "error",
-	 error );
-
-	/* Test error cases
+	/* Test error cases before opening
 	 */
 	result = libvsapm_volume_open_file_io_handle(
 	          NULL,
@@ -893,6 +1126,24 @@ int vsapm_test_volume_open_file_io_handle(
 	          volume,
 	          NULL,
 	          LIBVSAPM_OPEN_READ,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          0,
 	          &error );
 
 	VSAPM_TEST_ASSERT_EQUAL_INT(
@@ -924,6 +1175,155 @@ int vsapm_test_volume_open_file_io_handle(
 
 	libcerror_error_free(
 	 &error );
+
+	/* Test open with unopened file IO handle without name
+	 */
+	result = libbfio_file_initialize(
+	          &invalid_file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "invalid_file_io_handle",
+	 invalid_file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_open_file_io_handle(
+	          volume,
+	          invalid_file_io_handle,
+	          LIBVSAPM_OPEN_READ,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_handle_free(
+	          &invalid_file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "invalid_file_io_handle",
+	 invalid_file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test open with closed handle containing invalid APM data
+	 */
+	memset_result = memory_set(
+	                 invalid_data,
+	                 0,
+	                 4096 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = libbfio_memory_range_initialize(
+	          &invalid_file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "invalid_file_io_handle",
+	 invalid_file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_set(
+	          invalid_file_io_handle,
+	          invalid_data,
+	          4096,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_open_file_io_handle(
+	          volume,
+	          invalid_file_io_handle,
+	          LIBVSAPM_OPEN_READ,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_handle_free(
+	          &invalid_file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "invalid_file_io_handle",
+	 invalid_file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test open
+	 */
+	result = libvsapm_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBVSAPM_OPEN_READ,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Test open when already opened
 	 */
@@ -974,12 +1374,12 @@ int vsapm_test_volume_open_file_io_handle(
 	 1 );
 
 	VSAPM_TEST_ASSERT_IS_NULL(
-         "file_io_handle",
-         file_io_handle );
+	 "file_io_handle",
+	 file_io_handle );
 
-        VSAPM_TEST_ASSERT_IS_NULL(
-         "error",
-         error );
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	return( 1 );
 
@@ -993,6 +1393,12 @@ on_error:
 	{
 		libvsapm_volume_free(
 		 &volume,
+		 NULL );
+	}
+	if( invalid_file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &invalid_file_io_handle,
 		 NULL );
 	}
 	if( file_io_handle != NULL )
@@ -1010,8 +1416,9 @@ on_error:
 int vsapm_test_volume_close(
      void )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error  = NULL;
+	libvsapm_volume_t *volume = NULL;
+	int result                = 0;
 
 	/* Test error cases
 	 */
@@ -1031,6 +1438,56 @@ int vsapm_test_volume_close(
 	libcerror_error_free(
 	 &error );
 
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_close(
+	          volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	return( 1 );
 
 on_error:
@@ -1038,6 +1495,12 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( volume != NULL )
+	{
+		libvsapm_volume_free(
+		 &volume,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -1189,8 +1652,12 @@ on_error:
 int vsapm_test_volume_signal_abort(
      libvsapm_volume_t *volume )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error        = NULL;
+	int result                      = 0;
+
+#if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
+	libvsapm_io_handle_t *io_handle = NULL;
+#endif
 
 	/* Test regular cases
 	 */
@@ -1224,6 +1691,32 @@ int vsapm_test_volume_signal_abort(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
+
+	io_handle = ( (libvsapm_internal_volume_t *) volume )->io_handle;
+	( (libvsapm_internal_volume_t *) volume )->io_handle = NULL;
+
+	result = libvsapm_volume_signal_abort(
+	          volume,
+	          &error );
+
+	( (libvsapm_internal_volume_t *) volume )->io_handle = io_handle;
+	io_handle = NULL;
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
 
 	return( 1 );
 
@@ -1236,15 +1729,947 @@ on_error:
 	return( 0 );
 }
 
+#if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
+
+/* Tests the libvsapm_internal_volume_open_read function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_internal_volume_open_read(
+     void )
+{
+	uint8_t volume_data[ 16384 ];
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	libvsapm_io_handle_t *io_handle  = NULL;
+	libvsapm_volume_t *volume        = NULL;
+	void *memset_result              = NULL;
+	int result                       = 0;
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+	int number_of_malloc_fail_tests  = 4;
+	int test_number                  = 0;
+#endif
+
+	/* Test regular case: 512-byte sectors (auto-detect)
+	 */
+	result = vsapm_test_initialize_apm_volume_data(
+	          volume_data,
+	          4096,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          volume_data,
+	          4096,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case: pre-set 512 bytes per sector
+	 */
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_set_bytes_per_sector(
+	          volume,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular case: 2048-byte sectors (auto-detect)
+	 */
+	result = vsapm_test_initialize_apm_volume_data(
+	          volume_data,
+	          16384,
+	          2048,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          volume_data,
+	          16384,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsapm_internal_volume_open_read(
+	          NULL,
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	io_handle = ( (libvsapm_internal_volume_t *) volume )->io_handle;
+	( (libvsapm_internal_volume_t *) volume )->io_handle = NULL;
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	( (libvsapm_internal_volume_t *) volume )->io_handle = io_handle;
+	io_handle = NULL;
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          NULL,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with data too small
+	 */
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          volume_data,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with unsupported signature (auto-detect and pre-set bytes per sector)
+	 */
+	memset_result = memory_set(
+	                 volume_data,
+	                 0,
+	                 4096 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          volume_data,
+	          4096,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_set_bytes_per_sector(
+	          volume,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with mismatched number of entries in second partition map entry
+	 */
+	result = vsapm_test_initialize_apm_volume_data(
+	          volume_data,
+	          4096,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	volume_data[ 1024 + 7 ] = 3;
+
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          volume_data,
+	          4096,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with corrupt second partition map entry (empty type)
+	 */
+	result = vsapm_test_initialize_apm_volume_data(
+	          volume_data,
+	          4096,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	volume_data[ 1024 + 48 ] = 0;
+
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          volume_data,
+	          4096,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_initialize(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_internal_volume_open_read(
+	          (libvsapm_internal_volume_t *) volume,
+	          file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_volume_free(
+	          &volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+
+	result = vsapm_test_initialize_apm_volume_data(
+	          volume_data,
+	          4096,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          volume_data,
+	          4096,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libvsapm_volume_initialize(
+		          &volume,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "volume",
+		 volume );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test libvsapm_internal_volume_open_read with malloc failing
+		 */
+		vsapm_test_malloc_attempts_before_fail = test_number;
+
+		result = libvsapm_internal_volume_open_read(
+		          (libvsapm_internal_volume_t *) volume,
+		          file_io_handle,
+		          &error );
+
+		if( vsapm_test_malloc_attempts_before_fail != -1 )
+		{
+			vsapm_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSAPM_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VSAPM_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libvsapm_volume_free(
+		          &volume,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "volume",
+		 volume );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume != NULL )
+	{
+		libvsapm_volume_free(
+		 &volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
+
 /* Tests the libvsapm_volume_get_bytes_per_sector function
  * Returns 1 if successful or 0 if not
  */
 int vsapm_test_volume_get_bytes_per_sector(
      libvsapm_volume_t *volume )
 {
-	libcerror_error_t *error  = NULL;
-	uint32_t bytes_per_sector = 0;
-	int result                = 0;
+	libcerror_error_t *error        = NULL;
+	uint32_t bytes_per_sector       = 0;
+	int result                      = 0;
+
+#if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
+	libvsapm_io_handle_t *io_handle = NULL;
+#endif
 
 	/* Test regular cases
 	 */
@@ -1281,6 +2706,33 @@ int vsapm_test_volume_get_bytes_per_sector(
 	libcerror_error_free(
 	 &error );
 
+#if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
+
+	io_handle = ( (libvsapm_internal_volume_t *) volume )->io_handle;
+	( (libvsapm_internal_volume_t *) volume )->io_handle = NULL;
+
+	result = libvsapm_volume_get_bytes_per_sector(
+	          volume,
+	          &bytes_per_sector,
+	          &error );
+
+	( (libvsapm_internal_volume_t *) volume )->io_handle = io_handle;
+	io_handle = NULL;
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
+
 	result = libvsapm_volume_get_bytes_per_sector(
 	          volume,
 	          NULL,
@@ -1298,6 +2750,37 @@ int vsapm_test_volume_get_bytes_per_sector(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_VSAPM_TEST_RWLOCK_HOOK )
+
+	/* Test libvsapm_volume_get_bytes_per_sector with pthread_rwlock_rdlock failing
+	 */
+	vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsapm_volume_get_bytes_per_sector(
+	          volume,
+	          &bytes_per_sector,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -1305,6 +2788,267 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsapm_volume_set_bytes_per_sector function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_volume_set_bytes_per_sector(
+     libvsapm_volume_t *volume )
+{
+	libcerror_error_t *error           = NULL;
+	libvsapm_volume_t *internal_volume = NULL;
+	uint32_t bytes_per_sector          = 0;
+	int result                         = 0;
+
+#if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
+	libvsapm_io_handle_t *io_handle    = NULL;
+#endif
+
+	/* Test error cases
+	 */
+	result = libvsapm_volume_set_bytes_per_sector(
+	          NULL,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test that setting the bytes per sector fails when the value
+	 * has already been set by the library
+	 */
+	result = libvsapm_volume_set_bytes_per_sector(
+	          volume,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular cases
+	 */
+	result = libvsapm_volume_initialize(
+	          &internal_volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "internal_volume",
+	 internal_volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_set_bytes_per_sector(
+	          internal_volume,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_get_bytes_per_sector(
+	          internal_volume,
+	          &bytes_per_sector,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	VSAPM_TEST_ASSERT_EQUAL_UINT32(
+	 "bytes_per_sector",
+	 bytes_per_sector,
+	 512 );
+
+	result = libvsapm_volume_set_bytes_per_sector(
+	          internal_volume,
+	          1024,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_set_bytes_per_sector(
+	          internal_volume,
+	          2048,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_volume_set_bytes_per_sector(
+	          internal_volume,
+	          4096,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsapm_volume_set_bytes_per_sector(
+	          internal_volume,
+	          513,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
+
+	io_handle = ( (libvsapm_internal_volume_t *) internal_volume )->io_handle;
+	( (libvsapm_internal_volume_t *) internal_volume )->io_handle = NULL;
+
+	result = libvsapm_volume_set_bytes_per_sector(
+	          internal_volume,
+	          512,
+	          &error );
+
+	( (libvsapm_internal_volume_t *) internal_volume )->io_handle = io_handle;
+	io_handle = NULL;
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
+
+#if defined( HAVE_VSAPM_TEST_RWLOCK_HOOK )
+
+	/* Test libvsapm_volume_set_bytes_per_sector with pthread_rwlock_wrlock failing
+	 */
+	vsapm_test_pthread_rwlock_wrlock_attempts_before_fail = 0;
+
+	result = libvsapm_volume_set_bytes_per_sector(
+	          internal_volume,
+	          512,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_wrlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_wrlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_RWLOCK_HOOK ) */
+
+	/* Free memory allocated for the test
+	 */
+	result = libvsapm_volume_free(
+	          &internal_volume,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "internal_volume",
+	 internal_volume );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( internal_volume != NULL )
+	{
+		libvsapm_volume_free(
+		 &internal_volume,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -1371,6 +3115,37 @@ int vsapm_test_volume_get_number_of_partitions(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_VSAPM_TEST_RWLOCK_HOOK )
+
+	/* Test libvsapm_volume_get_number_of_partitions with pthread_rwlock_rdlock failing
+	 */
+	vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsapm_volume_get_number_of_partitions(
+	          volume,
+	          &number_of_partitions,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -1389,7 +3164,7 @@ int vsapm_test_volume_get_partition_by_index(
      libvsapm_volume_t *volume )
 {
 	libcerror_error_t *error                 = NULL;
-	libvsapm_partition_t *partition_by_index = 0;
+	libvsapm_partition_t *partition_by_index = NULL;
 	int number_of_partitions                 = 0;
 	int result                               = 0;
 
@@ -1513,6 +3288,114 @@ int vsapm_test_volume_get_partition_by_index(
 	libcerror_error_free(
 	 &error );
 
+	partition_by_index = (libvsapm_partition_t *) 0x12345678UL;
+
+	result = libvsapm_volume_get_partition_by_index(
+	          volume,
+	          0,
+	          &partition_by_index,
+	          &error );
+
+	partition_by_index = NULL;
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+
+	/* Test libvsapm_volume_get_partition_by_index with malloc failing
+	 */
+	vsapm_test_malloc_attempts_before_fail = 0;
+
+	result = libvsapm_volume_get_partition_by_index(
+	          volume,
+	          0,
+	          &partition_by_index,
+	          &error );
+
+	if( vsapm_test_malloc_attempts_before_fail != -1 )
+	{
+		vsapm_test_malloc_attempts_before_fail = -1;
+
+		if( partition_by_index != NULL )
+		{
+			libvsapm_partition_free(
+			 &partition_by_index,
+			 NULL );
+		}
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "partition_by_index",
+		 partition_by_index );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
+
+#if defined( HAVE_VSAPM_TEST_RWLOCK_HOOK )
+
+	/* Test libvsapm_volume_get_partition_by_index with pthread_rwlock_rdlock failing
+	 */
+	vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = 0;
+
+	result = libvsapm_volume_get_partition_by_index(
+	          volume,
+	          0,
+	          &partition_by_index,
+	          &error );
+
+	if( vsapm_test_pthread_rwlock_rdlock_attempts_before_fail != -1 )
+	{
+		vsapm_test_pthread_rwlock_rdlock_attempts_before_fail = -1;
+
+		if( partition_by_index != NULL )
+		{
+			libvsapm_partition_free(
+			 &partition_by_index,
+			 NULL );
+		}
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "partition_by_index",
+		 partition_by_index );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_RWLOCK_HOOK ) */
+
 	return( 1 );
 
 on_error:
@@ -1542,6 +3425,7 @@ int main(
 	system_character_t *source       = NULL;
 	system_integer_t option          = 0;
 	size_t string_length             = 0;
+	int created_temporary_source     = 0;
 	int result                       = 0;
 
 	while( ( option = vsapm_test_getopt(
@@ -1564,6 +3448,26 @@ int main(
 	if( optind < argc )
 	{
 		source = argv[ optind ];
+	}
+	else
+	{
+		result = vsapm_test_write_apm_volume_file(
+		          "vsapm_test_volume.raw",
+		          8192,
+		          512,
+		          &error );
+
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		source                   = _SYSTEM_STRING( "vsapm_test_volume.raw" );
+		created_temporary_source = 1;
 	}
 #if defined( HAVE_DEBUG_OUTPUT ) && defined( VSAPM_TEST_VOLUME_VERBOSE )
 	libvsapm_notify_set_verbose(
@@ -1593,13 +3497,13 @@ int main(
 		 result,
 		 1 );
 
-	        VSAPM_TEST_ASSERT_IS_NOT_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "file_io_handle",
+		 file_io_handle );
 
-	        VSAPM_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		string_length = system_string_length(
 		                 source );
@@ -1622,9 +3526,9 @@ int main(
 		 result,
 		 1 );
 
-	        VSAPM_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		result = libvsapm_check_volume_signature_file_io_handle(
 		          file_io_handle,
@@ -1696,15 +3600,20 @@ int main(
 
 #if defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT )
 
-		/* TODO: add tests for libvsapm_volume_open_read */
-
-		/* TODO: add tests for libvsapm_volume_read_partition_entries */
+		VSAPM_TEST_RUN(
+		 "libvsapm_internal_volume_open_read",
+		 vsapm_test_internal_volume_open_read );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
 
 		VSAPM_TEST_RUN_WITH_ARGS(
 		 "libvsapm_volume_get_bytes_per_sector",
 		 vsapm_test_volume_get_bytes_per_sector,
+		 volume );
+
+		VSAPM_TEST_RUN_WITH_ARGS(
+		 "libvsapm_volume_set_bytes_per_sector",
+		 vsapm_test_volume_set_bytes_per_sector,
 		 volume );
 
 		VSAPM_TEST_RUN_WITH_ARGS(
@@ -1748,15 +3657,20 @@ int main(
 		 1 );
 
 		VSAPM_TEST_ASSERT_IS_NULL(
-	         "file_io_handle",
-	         file_io_handle );
+		 "file_io_handle",
+		 file_io_handle );
 
-	        VSAPM_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 
+	if( created_temporary_source != 0 )
+	{
+		remove(
+		 "vsapm_test_volume.raw" );
+	}
 	return( EXIT_SUCCESS );
 
 on_error:
@@ -1776,6 +3690,11 @@ on_error:
 		libbfio_handle_free(
 		 &file_io_handle,
 		 NULL );
+	}
+	if( created_temporary_source != 0 )
+	{
+		remove(
+		 "vsapm_test_volume.raw" );
 	}
 	return( EXIT_FAILURE );
 }

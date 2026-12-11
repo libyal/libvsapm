@@ -51,6 +51,8 @@ int libvsapm_partition_initialize(
 	static char *function                             = "libvsapm_partition_initialize";
 	size64_t partition_size                           = 0;
 	off64_t partition_offset                          = 0;
+	uint32_t number_of_sectors                        = 0;
+	uint32_t sector_number                            = 0;
 	int element_index                                 = 0;
 
 	if( partition == NULL )
@@ -123,11 +125,14 @@ int libvsapm_partition_initialize(
 		 "%s: unable to clear partition.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 internal_partition );
+
+		return( -1 );
 	}
 	if( libvsapm_partition_map_entry_get_sector_number(
 	     partition_map_entry,
-	     (uint32_t *) &partition_offset,
+	     &sector_number,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
@@ -139,11 +144,11 @@ int libvsapm_partition_initialize(
 
 		goto on_error;
 	}
-	partition_offset *= io_handle->bytes_per_sector;
+	partition_offset = (off64_t) sector_number * io_handle->bytes_per_sector;
 
 	if( libvsapm_partition_map_entry_get_number_of_sectors(
 	     partition_map_entry,
-	     (uint32_t *) &partition_size,
+	     &number_of_sectors,
 	     error ) != 1 )
 	{
 		libcerror_error_set(
@@ -155,7 +160,7 @@ int libvsapm_partition_initialize(
 
 		goto on_error;
 	}
-	partition_size *= io_handle->bytes_per_sector;
+	partition_size = (size64_t) number_of_sectors * io_handle->bytes_per_sector;
 
 	if( libfdata_vector_initialize(
 	     &( internal_partition->sectors_vector ),
@@ -236,6 +241,18 @@ int libvsapm_partition_initialize(
 on_error:
 	if( internal_partition != NULL )
 	{
+		if( internal_partition->sectors_cache != NULL )
+		{
+			libfcache_cache_free(
+			 &( internal_partition->sectors_cache ),
+			 NULL );
+		}
+		if( internal_partition->sectors_vector != NULL )
+		{
+			libfdata_vector_free(
+			 &( internal_partition->sectors_vector ),
+			 NULL );
+		}
 		memory_free(
 		 internal_partition );
 	}
@@ -789,11 +806,11 @@ ssize_t libvsapm_partition_read_buffer(
 	}
 #endif
 	read_count = libvsapm_internal_partition_read_buffer_from_file_io_handle(
-		      internal_partition,
-		      internal_partition->file_io_handle,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_partition,
+	              internal_partition->file_io_handle,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -882,11 +899,11 @@ ssize_t libvsapm_partition_read_buffer_at_offset(
 		goto on_error;
 	}
 	read_count = libvsapm_internal_partition_read_buffer_from_file_io_handle(
-		      internal_partition,
-		      internal_partition->file_io_handle,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_partition,
+	              internal_partition->file_io_handle,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{

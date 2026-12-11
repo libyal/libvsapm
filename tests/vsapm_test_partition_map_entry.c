@@ -21,6 +21,8 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -312,9 +314,18 @@ on_error:
 int vsapm_test_partition_map_entry_read_data(
      void )
 {
+	uint8_t invalid_data[ 512 ];
+
 	libcerror_error_t *error                            = NULL;
 	libvsapm_partition_map_entry_t *partition_map_entry = NULL;
+	void *memcpy_result                                 = NULL;
+	void *memset_result                                 = NULL;
 	int result                                          = 0;
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+	int number_of_memcpy_fail_tests                     = 2;
+	int test_number                                     = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -426,6 +437,141 @@ int vsapm_test_partition_map_entry_read_data(
 	libcerror_error_free(
 	 &error );
 
+	/* Test with non-NUL-terminated name (length >= 32)
+	 */
+	memcpy_result = memory_copy(
+	                 invalid_data,
+	                 vsapm_test_partition_map_entry_data1,
+	                 512 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	memset_result = memory_set(
+	                 &( invalid_data[ 16 ] ),
+	                 'A',
+	                 32 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = libvsapm_partition_map_entry_read_data(
+	          partition_map_entry,
+	          invalid_data,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test with empty type (length == 0)
+	 */
+	memcpy_result = memory_copy(
+	                 invalid_data,
+	                 vsapm_test_partition_map_entry_data1,
+	                 512 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	invalid_data[ 48 ] = 0;
+
+	result = libvsapm_partition_map_entry_read_data(
+	          partition_map_entry,
+	          invalid_data,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test with non-NUL-terminated type (length >= 32)
+	 */
+	memset_result = memory_set(
+	                 &( invalid_data[ 48 ] ),
+	                 'B',
+	                 32 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = libvsapm_partition_map_entry_read_data(
+	          partition_map_entry,
+	          invalid_data,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_memcpy_fail_tests;
+	     test_number++ )
+	{
+		/* Test libvsapm_partition_map_entry_read_data with memcpy failing
+		 */
+		vsapm_test_memcpy_attempts_before_fail = test_number;
+
+		result = libvsapm_partition_map_entry_read_data(
+		          partition_map_entry,
+		          vsapm_test_partition_map_entry_data1,
+		          512,
+		          &error );
+
+		if( vsapm_test_memcpy_attempts_before_fail != -1 )
+		{
+			vsapm_test_memcpy_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSAPM_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			VSAPM_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
+
 	/* Clean up
 	 */
 	result = libvsapm_partition_map_entry_free(
@@ -468,9 +614,12 @@ on_error:
 int vsapm_test_partition_map_entry_read_file_io_handle(
      void )
 {
+	uint8_t invalid_data[ 512 ];
+
 	libbfio_handle_t *file_io_handle                    = NULL;
 	libcerror_error_t *error                            = NULL;
 	libvsapm_partition_map_entry_t *partition_map_entry = NULL;
+	void *memset_result                                 = NULL;
 	int result                                          = 0;
 
 	/* Initialize test
@@ -635,6 +784,67 @@ int vsapm_test_partition_map_entry_read_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test invalid partition map entry data
+	 */
+	memset_result = memory_set(
+	                 invalid_data,
+	                 0,
+	                 512 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          invalid_data,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_partition_map_entry_read_file_io_handle(
+	          partition_map_entry,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Clean up
 	 */
 	result = libvsapm_partition_map_entry_free(
@@ -667,6 +877,886 @@ on_error:
 		libbfio_handle_free(
 		 &file_io_handle,
 		 NULL );
+	}
+	if( partition_map_entry != NULL )
+	{
+		libvsapm_partition_map_entry_free(
+		 &partition_map_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsapm_partition_map_entry_get_sector_number function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_partition_map_entry_get_sector_number(
+     void )
+{
+	libcerror_error_t *error                            = NULL;
+	libvsapm_partition_map_entry_t *partition_map_entry = NULL;
+	uint32_t sector_number                              = 0;
+	int result                                          = 0;
+
+	/* Initialize test
+	 */
+	result = libvsapm_partition_map_entry_initialize(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_partition_map_entry_read_data(
+	          partition_map_entry,
+	          vsapm_test_partition_map_entry_data1,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvsapm_partition_map_entry_get_sector_number(
+	          partition_map_entry,
+	          &sector_number,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_EQUAL_UINT32(
+	 "sector_number",
+	 sector_number,
+	 0x42 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsapm_partition_map_entry_get_sector_number(
+	          NULL,
+	          &sector_number,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_sector_number(
+	          partition_map_entry,
+	          NULL,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvsapm_partition_map_entry_free(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( partition_map_entry != NULL )
+	{
+		libvsapm_partition_map_entry_free(
+		 &partition_map_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsapm_partition_map_entry_get_number_of_sectors function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_partition_map_entry_get_number_of_sectors(
+     void )
+{
+	libcerror_error_t *error                            = NULL;
+	libvsapm_partition_map_entry_t *partition_map_entry = NULL;
+	uint32_t number_of_sectors                          = 0;
+	int result                                          = 0;
+
+	/* Initialize test
+	 */
+	result = libvsapm_partition_map_entry_initialize(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_partition_map_entry_read_data(
+	          partition_map_entry,
+	          vsapm_test_partition_map_entry_data1,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvsapm_partition_map_entry_get_number_of_sectors(
+	          partition_map_entry,
+	          &number_of_sectors,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_EQUAL_UINT32(
+	 "number_of_sectors",
+	 number_of_sectors,
+	 0x1be );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsapm_partition_map_entry_get_number_of_sectors(
+	          NULL,
+	          &number_of_sectors,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_number_of_sectors(
+	          partition_map_entry,
+	          NULL,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvsapm_partition_map_entry_free(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( partition_map_entry != NULL )
+	{
+		libvsapm_partition_map_entry_free(
+		 &partition_map_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsapm_partition_map_entry_get_name_string function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_partition_map_entry_get_name_string(
+     void )
+{
+	char string[ 32 ];
+
+	libcerror_error_t *error                            = NULL;
+	libvsapm_partition_map_entry_t *partition_map_entry = NULL;
+	int result                                          = 0;
+
+	/* Initialize test
+	 */
+	result = libvsapm_partition_map_entry_initialize(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_partition_map_entry_read_data(
+	          partition_map_entry,
+	          vsapm_test_partition_map_entry_data1,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvsapm_partition_map_entry_get_name_string(
+	          partition_map_entry,
+	          string,
+	          32,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = narrow_string_compare(
+	          string,
+	          "MyHFS",
+	          6 );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test error cases
+	 */
+	result = libvsapm_partition_map_entry_get_name_string(
+	          NULL,
+	          string,
+	          32,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_name_string(
+	          partition_map_entry,
+	          NULL,
+	          32,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_name_string(
+	          partition_map_entry,
+	          string,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_name_string(
+	          partition_map_entry,
+	          string,
+	          5,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_name_string(
+	          partition_map_entry,
+	          string,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+
+	/* Test libvsapm_partition_map_entry_get_name_string with memcpy failing
+	 */
+	vsapm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvsapm_partition_map_entry_get_name_string(
+	          partition_map_entry,
+	          string,
+	          32,
+	          &error );
+
+	if( vsapm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vsapm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
+
+	/* Clean up
+	 */
+	result = libvsapm_partition_map_entry_free(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( partition_map_entry != NULL )
+	{
+		libvsapm_partition_map_entry_free(
+		 &partition_map_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsapm_partition_map_entry_get_type_string function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_partition_map_entry_get_type_string(
+     void )
+{
+	char string[ 32 ];
+
+	libcerror_error_t *error                            = NULL;
+	libvsapm_partition_map_entry_t *partition_map_entry = NULL;
+	int result                                          = 0;
+
+	/* Initialize test
+	 */
+	result = libvsapm_partition_map_entry_initialize(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_partition_map_entry_read_data(
+	          partition_map_entry,
+	          vsapm_test_partition_map_entry_data1,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvsapm_partition_map_entry_get_type_string(
+	          partition_map_entry,
+	          string,
+	          32,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = narrow_string_compare(
+	          string,
+	          "Apple_HFS",
+	          10 );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test error cases
+	 */
+	result = libvsapm_partition_map_entry_get_type_string(
+	          NULL,
+	          string,
+	          32,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_type_string(
+	          partition_map_entry,
+	          NULL,
+	          32,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_type_string(
+	          partition_map_entry,
+	          string,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_type_string(
+	          partition_map_entry,
+	          string,
+	          9,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_type_string(
+	          partition_map_entry,
+	          string,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+
+	/* Test libvsapm_partition_map_entry_get_type_string with memcpy failing
+	 */
+	vsapm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvsapm_partition_map_entry_get_type_string(
+	          partition_map_entry,
+	          string,
+	          32,
+	          &error );
+
+	if( vsapm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vsapm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
+
+	/* Clean up
+	 */
+	result = libvsapm_partition_map_entry_free(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( partition_map_entry != NULL )
+	{
+		libvsapm_partition_map_entry_free(
+		 &partition_map_entry,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvsapm_partition_map_entry_get_status_flags function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_partition_map_entry_get_status_flags(
+     void )
+{
+	libcerror_error_t *error                            = NULL;
+	libvsapm_partition_map_entry_t *partition_map_entry = NULL;
+	uint32_t status_flags                               = 0;
+	int result                                          = 0;
+
+	/* Initialize test
+	 */
+	result = libvsapm_partition_map_entry_initialize(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_partition_map_entry_read_data(
+	          partition_map_entry,
+	          vsapm_test_partition_map_entry_data1,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvsapm_partition_map_entry_get_status_flags(
+	          partition_map_entry,
+	          &status_flags,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_EQUAL_UINT32(
+	 "status_flags",
+	 status_flags,
+	 0x7f );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsapm_partition_map_entry_get_status_flags(
+	          NULL,
+	          &status_flags,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_map_entry_get_status_flags(
+	          partition_map_entry,
+	          NULL,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvsapm_partition_map_entry_free(
+	          &partition_map_entry,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "partition_map_entry",
+	 partition_map_entry );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
 	}
 	if( partition_map_entry != NULL )
 	{
@@ -712,6 +1802,26 @@ int main(
 	 "libvsapm_partition_map_entry_read_file_io_handle",
 	 vsapm_test_partition_map_entry_read_file_io_handle );
 
+	VSAPM_TEST_RUN(
+	 "libvsapm_partition_map_entry_get_sector_number",
+	 vsapm_test_partition_map_entry_get_sector_number );
+
+	VSAPM_TEST_RUN(
+	 "libvsapm_partition_map_entry_get_number_of_sectors",
+	 vsapm_test_partition_map_entry_get_number_of_sectors );
+
+	VSAPM_TEST_RUN(
+	 "libvsapm_partition_map_entry_get_name_string",
+	 vsapm_test_partition_map_entry_get_name_string );
+
+	VSAPM_TEST_RUN(
+	 "libvsapm_partition_map_entry_get_type_string",
+	 vsapm_test_partition_map_entry_get_type_string );
+
+	VSAPM_TEST_RUN(
+	 "libvsapm_partition_map_entry_get_status_flags",
+	 vsapm_test_partition_map_entry_get_status_flags );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );
@@ -721,6 +1831,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
+#endif
 }
 

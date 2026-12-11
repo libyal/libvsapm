@@ -91,7 +91,12 @@ int libvsapm_partition_map_entry_initialize(
 		 "%s: unable to clear partition map entry.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *partition_map_entry );
+
+		*partition_map_entry = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 
@@ -174,7 +179,7 @@ int libvsapm_partition_map_entry_read_data(
 
 		return( -1 );
 	}
-	if( data_size != sizeof( vsapm_partition_map_entry_t) )
+	if( data_size != sizeof( vsapm_partition_map_entry_t ) )
 	{
 		libcerror_error_set(
 		 error,
@@ -378,7 +383,8 @@ int libvsapm_partition_map_entry_read_data(
 	}
 #endif /* defined( HAVE_DEBUG_OUTPUT ) */
 
-/* TODO check for ASCII only */
+	/* TODO check for ASCII only
+	 */
 	partition_map_entry->name_length = narrow_string_length(
 	                                    (char *) partition_map_entry->name );
 
@@ -393,7 +399,8 @@ int libvsapm_partition_map_entry_read_data(
 
 		return( -1 );
 	}
-/* TODO check for ASCII only */
+	/* TODO check for ASCII only
+	 */
 	partition_map_entry->type_length = narrow_string_length(
 	                                    (char *) partition_map_entry->type );
 

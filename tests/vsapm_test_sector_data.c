@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -50,7 +51,7 @@ int vsapm_test_sector_data_initialize(
 	int result                          = 0;
 
 #if defined( HAVE_VSAPM_TEST_MEMORY )
-	int number_of_malloc_fail_tests     = 1;
+	int number_of_malloc_fail_tests     = 2;
 	int number_of_memset_fail_tests     = 1;
 	int test_number                     = 0;
 #endif
@@ -279,8 +280,9 @@ on_error:
 int vsapm_test_sector_data_free(
      void )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error            = NULL;
+	libvsapm_sector_data_t *sector_data = NULL;
+	int result                          = 0;
 
 	/* Test error cases
 	 */
@@ -300,6 +302,58 @@ int vsapm_test_sector_data_free(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_VSAPM_TEST_MEMORY )
+
+	/* Test libvsapm_sector_data_free with memset failing
+	 */
+	result = libvsapm_sector_data_initialize(
+	          &sector_data,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "sector_data",
+	 sector_data );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsapm_test_memset_attempts_before_fail = 0;
+
+	result = libvsapm_sector_data_free(
+	          &sector_data,
+	          &error );
+
+	if( vsapm_test_memset_attempts_before_fail != -1 )
+	{
+		vsapm_test_memset_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NULL(
+		 "sector_data",
+		 sector_data );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSAPM_TEST_MEMORY ) */
+
 	return( 1 );
 
 on_error:
@@ -307,6 +361,12 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( sector_data != NULL )
+	{
+		libvsapm_sector_data_free(
+		 &sector_data,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -322,10 +382,21 @@ int vsapm_test_sector_data_read_file_io_handle(
 	libbfio_handle_t *file_io_handle    = NULL;
 	libcerror_error_t *error            = NULL;
 	libvsapm_sector_data_t *sector_data = NULL;
+	uint8_t *saved_data                 = NULL;
+	void *memset_result                 = NULL;
 	int result                          = 0;
 
 	/* Initialize test
 	 */
+	memset_result = memory_set(
+	                 test_data,
+	                 0x5a,
+	                 512 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
 	result = libvsapm_sector_data_initialize(
 	          &sector_data,
 	          512,
@@ -365,6 +436,33 @@ int vsapm_test_sector_data_read_file_io_handle(
 	 "error",
 	 error );
 
+	/* Test regular cases
+	 */
+	result = libvsapm_sector_data_read_file_io_handle(
+	          sector_data,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = memory_compare(
+	          sector_data->data,
+	          test_data,
+	          512 );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
 	/* Test error cases
 	 */
 	result = libvsapm_sector_data_read_file_io_handle(
@@ -372,6 +470,73 @@ int vsapm_test_sector_data_read_file_io_handle(
 	          file_io_handle,
 	          0,
 	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	saved_data        = sector_data->data;
+	sector_data->data = NULL;
+
+	result = libvsapm_sector_data_read_file_io_handle(
+	          sector_data,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	sector_data->data = saved_data;
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	sector_data->data_size = 0;
+
+	result = libvsapm_sector_data_read_file_io_handle(
+	          sector_data,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	sector_data->data_size = 512;
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	sector_data->data_size = (size_t) SSIZE_MAX + 1;
+
+	result = libvsapm_sector_data_read_file_io_handle(
+	          sector_data,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	sector_data->data_size = 512;
 
 	VSAPM_TEST_ASSERT_EQUAL_INT(
 	 "result",
@@ -436,7 +601,57 @@ int vsapm_test_sector_data_read_file_io_handle(
 	 "error",
 	 error );
 
-/* TODO test data too small */
+	/* Test data too small
+	 */
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          test_data,
+	          512 - 1,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_sector_data_read_file_io_handle(
+	          sector_data,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Clean up
 	 */
@@ -480,6 +695,183 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvsapm_partition_read_element_data function
+ * Returns 1 if successful or 0 if not
+ */
+int vsapm_test_partition_read_element_data(
+     void )
+{
+	uint8_t test_data[ 512 ];
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	void *memset_result              = NULL;
+	int result                       = 0;
+
+	/* Initialize test
+	 */
+	memset_result = memory_set(
+	                 test_data,
+	                 0x5a,
+	                 512 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = vsapm_test_open_file_io_handle(
+	          &file_io_handle,
+	          test_data,
+	          512,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvsapm_partition_read_element_data(
+	          NULL,
+	          file_io_handle,
+	          NULL,
+	          NULL,
+	          0,
+	          0,
+	          0,
+	          (size64_t) SSIZE_MAX + 1,
+	          0,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_read_element_data(
+	          NULL,
+	          file_io_handle,
+	          NULL,
+	          NULL,
+	          0,
+	          0,
+	          0,
+	          0,
+	          0,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_read_element_data(
+	          NULL,
+	          NULL,
+	          NULL,
+	          NULL,
+	          0,
+	          0,
+	          0,
+	          512,
+	          0,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvsapm_partition_read_element_data(
+	          NULL,
+	          file_io_handle,
+	          NULL,
+	          NULL,
+	          0,
+	          0,
+	          0,
+	          512,
+	          0,
+	          0,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = vsapm_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
 
 /* The main program
@@ -510,6 +902,10 @@ int main(
 	VSAPM_TEST_RUN(
 	 "libvsapm_sector_data_read_file_io_handle",
 	 vsapm_test_sector_data_read_file_io_handle );
+
+	VSAPM_TEST_RUN(
+	 "libvsapm_partition_read_element_data",
+	 vsapm_test_partition_read_element_data );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSAPM_DLL_IMPORT ) */
 

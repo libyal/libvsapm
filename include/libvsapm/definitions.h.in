@@ -35,7 +35,7 @@
 enum LIBVSAPM_ENDIAN
 {
 	LIBVSAPM_ENDIAN_BIG		= (int) 'b',
-	LIBVSAPM_ENDIAN_LITTLE		= (int) 'l',
+	LIBVSAPM_ENDIAN_LITTLE		= (int) 'l'
 };
 
 /* The access flags definitions
@@ -46,16 +46,19 @@ enum LIBVSAPM_ENDIAN
 enum LIBVSAPM_ACCESS_FLAGS
 {
 	LIBVSAPM_ACCESS_FLAG_READ	= 0x01,
-/* Reserved: not supported yet */
+	/* Reserved: not supported yet
+	 */
 	LIBVSAPM_ACCESS_FLAG_WRITE	= 0x02
 };
 
 /* The file access macros
  */
 #define LIBVSAPM_OPEN_READ		( LIBVSAPM_ACCESS_FLAG_READ )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBVSAPM_OPEN_WRITE		( LIBVSAPM_ACCESS_FLAG_WRITE )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBVSAPM_OPEN_READ_WRITE	( LIBVSAPM_ACCESS_FLAG_READ | LIBVSAPM_ACCESS_FLAG_WRITE )
 
 #endif /* !defined( _LIBVSAPM_DEFINITIONS_H ) */

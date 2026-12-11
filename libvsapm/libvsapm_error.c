@@ -77,7 +77,7 @@ int libvsapm_error_sprint(
  */
 int libvsapm_error_backtrace_fprint(
      libvsapm_error_t *error,
-      FILE *stream )
+     FILE *stream )
 {
 	int print_count = 0;
 
