@@ -134,7 +134,7 @@ The device driver descriptor is 8 bytes of size and consists of:
 == The partition map
 
 The partition map is situated after the drive descriptor. The partition map is
-typically found at offset 512 and 512 bytes in size. However the partion map
+typically found at offset 512 and 512 bytes in size. However the partition map
 can also be located at offset of 2048 and be 2048 bytes in size, as seen on
 a Mac OS X 10.10 (Yosemite) installation dmg.
 

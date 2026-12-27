@@ -62,7 +62,7 @@ void libvsapm_debug_print_partition_status_flags(
 	if( ( partition_status_flags & 0x00000020UL ) != 0 )
 	{
 		libcnotify_printf(
-		 "\tIs writeable\n" );
+		 "\tIs writable\n" );
 	}
 	if( ( partition_status_flags & 0x00000040UL ) != 0 )
 	{

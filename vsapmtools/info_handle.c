@@ -526,7 +526,7 @@ void info_handle_partition_status_flags_fprint(
 	{
 		fprintf(
 		 notify_stream,
-		 "\t\tIs writeable\n" );
+		 "\t\tIs writable\n" );
 	}
 	if( ( status_flags & 0x00000040UL ) != 0 )
 	{
