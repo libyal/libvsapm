@@ -28,10 +28,18 @@
 #include <errno.h>
 
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
+#if !defined( __USE_GNU )
 #define __USE_GNU
-#include <dlfcn.h>
-#undef __USE_GNU
+#define VSAPM_TEST_DEFINITION_GNU
 #endif
+
+#include <dlfcn.h>
+
+#if defined( VSAPM_TEST_DEFINITION_GNU )
+#undef __USE_GNU
+#undef VSAPM_TEST_DEFINITION_GNU
+#endif
+#endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
 
 #include "vsapm_test_rwlock.h"
 

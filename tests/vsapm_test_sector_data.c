@@ -386,6 +386,10 @@ int vsapm_test_sector_data_read_file_io_handle(
 	void *memset_result                 = NULL;
 	int result                          = 0;
 
+#if defined( HAVE_DEBUG_OUTPUT )
+	FILE *notify_stream                 = NULL;
+#endif
+
 	/* Initialize test
 	 */
 	memset_result = memory_set(
@@ -452,6 +456,68 @@ int vsapm_test_sector_data_read_file_io_handle(
 	VSAPM_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+#if defined( HAVE_DEBUG_OUTPUT )
+	/* Test regular cases with verbose debug output
+	 */
+	notify_stream = tmpfile();
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	result = libvsapm_notify_set_stream(
+	          notify_stream,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	libvsapm_notify_set_verbose(
+	 1 );
+
+	result = libvsapm_sector_data_read_file_io_handle(
+	          sector_data,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	libvsapm_notify_set_verbose(
+	 0 );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_notify_set_stream(
+	          NULL,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	fclose(
+	 notify_stream );
+
+	notify_stream = NULL;
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
 
 	result = memory_compare(
 	          sector_data->data,
@@ -675,6 +741,20 @@ int vsapm_test_sector_data_read_file_io_handle(
 	return( 1 );
 
 on_error:
+#if defined( HAVE_DEBUG_OUTPUT )
+	if( notify_stream != NULL )
+	{
+		libvsapm_notify_set_verbose(
+		 0 );
+		libvsapm_notify_set_stream(
+		 NULL,
+		 NULL );
+
+		fclose(
+		 notify_stream );
+	}
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	if( error != NULL )
 	{
 		libcerror_error_free(

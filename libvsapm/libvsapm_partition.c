@@ -214,7 +214,7 @@ int libvsapm_partition_initialize(
 
 		goto on_error;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_initialize(
 	     &( internal_partition->read_write_lock ),
 	     error ) != 1 )
@@ -314,7 +314,7 @@ int libvsapm_partition_free(
 
 			result = -1;
 		}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 		if( libcthreads_read_write_lock_free(
 		     &( internal_partition->read_write_lock ),
 		     error ) != 1 )
@@ -361,7 +361,7 @@ int libvsapm_partition_get_name_string(
 	}
 	internal_partition = (libvsapm_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -391,7 +391,7 @@ int libvsapm_partition_get_name_string(
 
 		result = -1;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -435,7 +435,7 @@ int libvsapm_partition_get_type_string(
 	}
 	internal_partition = (libvsapm_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -465,7 +465,7 @@ int libvsapm_partition_get_type_string(
 
 		result = -1;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -518,7 +518,7 @@ int libvsapm_partition_get_volume_offset(
 
 		return( -1 );
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -535,7 +535,7 @@ int libvsapm_partition_get_volume_offset(
 #endif
 	*volume_offset = internal_partition->offset;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -578,7 +578,7 @@ int libvsapm_partition_get_status_flags(
 	}
 	internal_partition = (libvsapm_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -607,7 +607,7 @@ int libvsapm_partition_get_status_flags(
 
 		result = -1;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -790,7 +790,7 @@ ssize_t libvsapm_partition_read_buffer(
 	}
 	internal_partition = (libvsapm_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -823,7 +823,7 @@ ssize_t libvsapm_partition_read_buffer(
 
 		read_count = -1;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -868,7 +868,7 @@ ssize_t libvsapm_partition_read_buffer_at_offset(
 	}
 	internal_partition = (libvsapm_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -916,7 +916,7 @@ ssize_t libvsapm_partition_read_buffer_at_offset(
 
 		goto on_error;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -934,7 +934,7 @@ ssize_t libvsapm_partition_read_buffer_at_offset(
 	return( read_count );
 
 on_error:
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	libcthreads_read_write_lock_release_for_write(
 	 internal_partition->read_write_lock,
 	 NULL );
@@ -1027,7 +1027,7 @@ off64_t libvsapm_partition_seek_offset(
 	}
 	internal_partition = (libvsapm_internal_partition_t *) partition;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1059,7 +1059,7 @@ off64_t libvsapm_partition_seek_offset(
 
 		offset = -1;
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_write(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1112,7 +1112,7 @@ int libvsapm_partition_get_offset(
 
 		return( -1 );
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1129,7 +1129,7 @@ int libvsapm_partition_get_offset(
 #endif
 	*offset = internal_partition->current_offset;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1182,7 +1182,7 @@ int libvsapm_partition_get_size(
 
 		return( -1 );
 	}
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )
@@ -1199,7 +1199,7 @@ int libvsapm_partition_get_size(
 #endif
 	*size = internal_partition->size;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_partition->read_write_lock,
 	     error ) != 1 )

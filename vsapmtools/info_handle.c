@@ -126,7 +126,7 @@ int vsapmtools_system_string_copy_from_64_bit_in_decimal(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
-			 "%s: unsupported character value: %" PRIc_SYSTEM " at index: %d.",
+			 "%s: unsupported character value: %" PRIc_SYSTEM " at index: %" PRIzu ".",
 			 function,
 			 string[ string_index ],
 			 string_index );
@@ -349,6 +349,17 @@ int info_handle_set_bytes_per_sector(
 
 		return( -1 );
 	}
+	if( string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid string.",
+		 function );
+
+		return( -1 );
+	}
 	string_length = system_string_length(
 	                 string );
 
@@ -376,12 +387,12 @@ int info_handle_set_bytes_per_sector(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
-		 "%s: unuspported bytes per sector value.",
+		 "%s: unsupported bytes per sector value.",
 		 function );
 
 		return( -1 );
 	}
-	info_handle->bytes_per_sector = (off64_t) value_64bit;
+	info_handle->bytes_per_sector = (uint32_t) value_64bit;
 
 	return( 1 );
 }
@@ -492,6 +503,10 @@ void info_handle_partition_status_flags_fprint(
       uint32_t status_flags,
       FILE *notify_stream )
 {
+	if( notify_stream == NULL )
+	{
+		return;
+	}
 	if( ( status_flags & 0x00000001UL ) != 0 )
 	{
 		fprintf(

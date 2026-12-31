@@ -146,6 +146,7 @@ stamp-h[1-9]
 /tests/test_python_module
 /tests/test_tools
 /tests/tmp*
+/tests/vsapm_test_debug
 /tests/vsapm_test_error
 /tests/vsapm_test_io_handle
 /tests/vsapm_test_notify
@@ -153,6 +154,7 @@ stamp-h[1-9]
 /tests/vsapm_test_partition_map_entry
 /tests/vsapm_test_sector_data
 /tests/vsapm_test_support
+/tests/vsapm_test_tools_getopt
 /tests/vsapm_test_tools_info_handle
 /tests/vsapm_test_tools_output
 /tests/vsapm_test_tools_signal

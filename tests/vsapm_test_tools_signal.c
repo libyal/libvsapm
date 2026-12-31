@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vsapm_test_function_hooks.h"
 #include "vsapm_test_libcerror.h"
 #include "vsapm_test_macros.h"
 #include "vsapm_test_unused.h"
@@ -124,6 +125,35 @@ int vsapm_test_tools_signal_attach(
 	libcerror_error_free(
 	 &error );
 
+#if !defined( WINAPI ) && defined( HAVE_VSAPM_TEST_FUNCTION_HOOKS )
+	/* Test error cases with signal failing
+	 */
+	vsapm_test_signal_attempts_before_fail = 0;
+
+	result = vsapmtools_signal_attach(
+	          vsapm_test_tools_signal_handler_function,
+	          &error );
+
+	if( vsapm_test_signal_attempts_before_fail != -1 )
+	{
+		vsapm_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* !defined( WINAPI ) && defined( HAVE_VSAPM_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -157,6 +187,47 @@ int vsapm_test_tools_signal_detach(
 	VSAPM_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+#if !defined( WINAPI ) && defined( HAVE_VSAPM_TEST_FUNCTION_HOOKS )
+	/* Test error cases with signal failing
+	 */
+	vsapm_test_signal_attempts_before_fail = 0;
+
+	result = vsapmtools_signal_detach(
+	          &error );
+
+	if( vsapm_test_signal_attempts_before_fail != -1 )
+	{
+		vsapm_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Restore the default signal handler
+	 */
+	result = vsapmtools_signal_detach(
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* !defined( WINAPI ) && defined( HAVE_VSAPM_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 

@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vsapm_test_function_hooks.h"
 #include "vsapm_test_libcerror.h"
 #include "vsapm_test_libvsapm.h"
 #include "vsapm_test_macros.h"
@@ -70,10 +71,60 @@ int vsapm_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( HAVE_VSAPM_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-	/* TODO test libcnotify_stream_set failure
+	result = libvsapm_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsapm_test_fclose_attempts_before_fail = 0;
+
+	result = libvsapm_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( vsapm_test_fclose_attempts_before_fail != -1 )
+	{
+		vsapm_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
 	 */
+	result = libvsapm_notify_stream_close(
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_VSAPM_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -176,10 +227,59 @@ int vsapm_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( HAVE_VSAPM_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-	/* TODO test libcnotify_stream_close failure
+	result = libvsapm_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vsapm_test_fclose_attempts_before_fail = 0;
+
+	result = libvsapm_notify_stream_close(
+	          &error );
+
+	if( vsapm_test_fclose_attempts_before_fail != -1 )
+	{
+		vsapm_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSAPM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSAPM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
 	 */
+	result = libvsapm_notify_stream_close(
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( HAVE_VSAPM_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -209,19 +309,19 @@ int main(
 
 	VSAPM_TEST_RUN(
 	 "libvsapm_notify_set_verbose",
-	 vsapm_test_notify_set_verbose )
+	 vsapm_test_notify_set_verbose );
 
 	VSAPM_TEST_RUN(
 	 "libvsapm_notify_set_stream",
-	 vsapm_test_notify_set_stream )
+	 vsapm_test_notify_set_stream );
 
 	VSAPM_TEST_RUN(
 	 "libvsapm_notify_stream_open",
-	 vsapm_test_notify_stream_open )
+	 vsapm_test_notify_stream_open );
 
 	VSAPM_TEST_RUN(
 	 "libvsapm_notify_stream_close",
-	 vsapm_test_notify_stream_close )
+	 vsapm_test_notify_stream_close );
 
 	return( EXIT_SUCCESS );
 

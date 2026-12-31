@@ -1,5 +1,5 @@
 /*
- * Chunk data functions
+ * Sector data functions
  *
  * Copyright (C) 2009-2026, Joachim Metz <joachim.metz@gmail.com>
  *

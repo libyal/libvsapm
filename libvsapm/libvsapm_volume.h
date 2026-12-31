@@ -19,8 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#if !defined( _LIBVSAPM_VOLUME_H )
-#define _LIBVSAPM_VOLUME_H
+#if !defined( _LIBVSAPM_INTERNAL_VOLUME_H )
+#define _LIBVSAPM_INTERNAL_VOLUME_H
 
 #include <common.h>
 #include <types.h>
@@ -94,7 +94,7 @@ int libvsapm_volume_signal_abort(
 LIBVSAPM_EXTERN \
 int libvsapm_volume_open(
      libvsapm_volume_t *volume,
-     char const *filename,
+     const char *filename,
      int access_flags,
      libcerror_error_t **error );
 
@@ -103,7 +103,7 @@ int libvsapm_volume_open(
 LIBVSAPM_EXTERN \
 int libvsapm_volume_open_wide(
      libvsapm_volume_t *volume,
-     wchar_t const *filename,
+     const wchar_t *filename,
      int access_flags,
      libcerror_error_t **error );
 
@@ -155,5 +155,5 @@ int libvsapm_volume_get_partition_by_index(
 }
 #endif
 
-#endif /* !defined( _LIBVSAPM_VOLUME_H ) */
+#endif /* !defined( _LIBVSAPM_INTERNAL_VOLUME_H ) */
 

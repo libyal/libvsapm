@@ -35,6 +35,7 @@ check_SCRIPTS = \
 	pyvsapm_test_volume.py
 
 check_PROGRAMS = \
+	vsapm_test_debug \
 	vsapm_test_error \
 	vsapm_test_io_handle \
 	vsapm_test_notify \
@@ -42,10 +43,34 @@ check_PROGRAMS = \
 	vsapm_test_partition_map_entry \
 	vsapm_test_sector_data \
 	vsapm_test_support \
+	vsapm_test_tools_getopt \
 	vsapm_test_tools_info_handle \
 	vsapm_test_tools_output \
 	vsapm_test_tools_signal \
 	vsapm_test_volume
+
+vsapm_test_debug_SOURCES = \
+	vsapm_test_debug.c \
+	vsapm_test_functions.c vsapm_test_functions.h \
+	vsapm_test_libbfio.h \
+	vsapm_test_libcerror.h \
+	vsapm_test_libclocale.h \
+	vsapm_test_libuna.h \
+	vsapm_test_libvsapm.h \
+	vsapm_test_macros.h \
+	vsapm_test_unused.h
+
+vsapm_test_debug_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libvsapm/libvsapm.la \
+	@LIBCERROR_LIBADD@
 
 vsapm_test_error_SOURCES = \
 	vsapm_test_error.c \
@@ -69,6 +94,7 @@ vsapm_test_io_handle_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vsapm_test_notify_SOURCES = \
+	vsapm_test_function_hooks.c vsapm_test_function_hooks.h \
 	vsapm_test_libcerror.h \
 	vsapm_test_libvsapm.h \
 	vsapm_test_macros.h \
@@ -175,21 +201,46 @@ vsapm_test_support_LDADD = \
 	../libvsapm/libvsapm.la \
 	@LIBCERROR_LIBADD@
 
+vsapm_test_tools_getopt_SOURCES = \
+	../vsapmtools/vsapmtools_getopt.c ../vsapmtools/vsapmtools_getopt.h \
+	vsapm_test_macros.h \
+	vsapm_test_tools_getopt.c \
+	vsapm_test_unused.h
+
+vsapm_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@
+
 vsapm_test_tools_info_handle_SOURCES = \
 	../vsapmtools/info_handle.c ../vsapmtools/info_handle.h \
+	vsapm_test_functions.c vsapm_test_functions.h \
+	vsapm_test_libbfio.h \
 	vsapm_test_libcerror.h \
+	vsapm_test_libclocale.h \
+	vsapm_test_libuna.h \
+	vsapm_test_libvsapm.h \
 	vsapm_test_macros.h \
 	vsapm_test_memory.c vsapm_test_memory.h \
+	vsapm_test_rwlock.c vsapm_test_rwlock.h \
 	vsapm_test_tools_info_handle.c \
 	vsapm_test_unused.h
 
 vsapm_test_tools_info_handle_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
 	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvsapm/libvsapm.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 vsapm_test_tools_output_SOURCES = \
 	../vsapmtools/vsapmtools_output.c ../vsapmtools/vsapmtools_output.h \
+	vsapm_test_function_hooks.c vsapm_test_function_hooks.h \
 	vsapm_test_libcerror.h \
 	vsapm_test_macros.h \
 	vsapm_test_tools_output.c \
@@ -202,6 +253,7 @@ vsapm_test_tools_output_LDADD = \
 
 vsapm_test_tools_signal_SOURCES = \
 	../vsapmtools/vsapmtools_signal.c ../vsapmtools/vsapmtools_signal.h \
+	vsapm_test_function_hooks.c vsapm_test_function_hooks.h \
 	vsapm_test_libcerror.h \
 	vsapm_test_macros.h \
 	vsapm_test_tools_signal.c \
@@ -327,6 +379,7 @@ CLEANFILES = \
 	notify_stream.log \
 	test_inputs_*.at \
 	vsapm_test_support.raw \
+	vsapm_test_tools_info_handle.raw \
 	vsapm_test_volume.raw
 
 DISTCLEANFILES = \

@@ -19,8 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#if !defined( _LIBVSAPM_PARTITION_H )
-#define _LIBVSAPM_PARTITION_H
+#if !defined( _LIBVSAPM_INTERNAL_PARTITION_H )
+#define _LIBVSAPM_INTERNAL_PARTITION_H
 
 #include <common.h>
 #include <types.h>
@@ -71,7 +71,7 @@ struct libvsapm_internal_partition
 	 */
 	size64_t size;
 
-#if defined( HAVE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBVSAPM_MULTI_THREAD_SUPPORT )
 	/* The read/write lock
 	 */
 	libcthreads_read_write_lock_t *read_write_lock;
@@ -167,5 +167,5 @@ int libvsapm_partition_get_size(
 }
 #endif
 
-#endif /* !defined( _LIBVSAPM_PARTITION_H ) */
+#endif /* !defined( _LIBVSAPM_INTERNAL_PARTITION_H ) */
 

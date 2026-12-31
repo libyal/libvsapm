@@ -322,6 +322,10 @@ int vsapm_test_partition_map_entry_read_data(
 	void *memset_result                                 = NULL;
 	int result                                          = 0;
 
+#if defined( HAVE_DEBUG_OUTPUT )
+	FILE *notify_stream                                 = NULL;
+#endif
+
 #if defined( HAVE_VSAPM_TEST_MEMORY )
 	int number_of_memcpy_fail_tests                     = 2;
 	int test_number                                     = 0;
@@ -362,6 +366,68 @@ int vsapm_test_partition_map_entry_read_data(
 	VSAPM_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+#if defined( HAVE_DEBUG_OUTPUT )
+	/* Test regular cases with verbose debug output
+	 */
+	notify_stream = tmpfile();
+
+	VSAPM_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	result = libvsapm_notify_set_stream(
+	          notify_stream,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	libvsapm_notify_set_verbose(
+	 1 );
+
+	result = libvsapm_partition_map_entry_read_data(
+	          partition_map_entry,
+	          vsapm_test_partition_map_entry_data1,
+	          512,
+	          &error );
+
+	libvsapm_notify_set_verbose(
+	 0 );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvsapm_notify_set_stream(
+	          NULL,
+	          &error );
+
+	VSAPM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSAPM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	fclose(
+	 notify_stream );
+
+	notify_stream = NULL;
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
 
 	/* Test error cases
 	 */
@@ -594,6 +660,20 @@ int vsapm_test_partition_map_entry_read_data(
 	return( 1 );
 
 on_error:
+#if defined( HAVE_DEBUG_OUTPUT )
+	if( notify_stream != NULL )
+	{
+		libvsapm_notify_set_verbose(
+		 0 );
+		libvsapm_notify_set_stream(
+		 NULL,
+		 NULL );
+
+		fclose(
+		 notify_stream );
+	}
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	if( error != NULL )
 	{
 		libcerror_error_free(
